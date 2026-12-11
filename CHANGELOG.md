@@ -12,6 +12,24 @@ release, so everything lives under *Unreleased*.
   install on Julia 1.13) and CI runs the test suite on Julia 1.12 and 1.13. The
   suite passes unchanged on Julia 1.13.5.
 
+### Fixed — a force-constant gate in `test_gauge.jl` was tighter than its round-off (2026-12-11)
+
+- "One crystal, three descriptions, one fitted model" compared force constants at
+  `1e-10` for every estimator. For AdaptiveRidge that is below what the solve can
+  deliver: coefficients crushed to the `epsilon` floor put `lambda / epsilon = 100` on
+  the penalty diagonal against a Gram matrix of 1e-5 to 1e-2, the reweighted system
+  reaches a condition number of 1.7e6, and `eps * cond` is 4e-10. One x86-64 CI runner
+  returned 6.0e-10 and 6.7e-10 on a commit that passed on the rerun; on aarch64 the
+  largest value under four OpenBLAS kernels and under round-off-sized noise on the data
+  is 1.3e-12. The AdaptiveRidge bound is now `1e-7`; OLS, Ridge and the refit keep
+  `1e-10` (measured 2e-14). No source change.
+- The gate still resolves what only it sees. With the crystal frame replaced by the
+  Cartesian axes the AdaptiveRidge distance is 1.6e-5 (fcc), 4.1e-4 (rhombohedral),
+  9.4e-4 and 1.2e-1 (hcp degree 2 and 3), and the file fails 15 assertions. The
+  sixteenth of the 2026-11-16 mutation record was hcp degree 4 at 1.5e-9, where this
+  `lambda` crushes every coefficient (max |β| = 7.6e-8) and the comparison carries
+  no signal.
+
 ### Changed (BREAKING) — the columns inside a block are chosen along the crystal axes, and the vanishing subspace of a block is frozen whole (2026-11-16, S-3 points 1, 3 and 4)
 
 The columns that share every label of their key but `block` (a **block**) span a space the

@@ -411,10 +411,24 @@ end
             @test free_drop == 0
         end
         @test allequal(counts)
+        # The bound is per estimator because the round-off is. OLS, Ridge and the refit
+        # agree to 2e-14 (Julia 1.12.7 and 1.13.5, aarch64) and keep 1e-10. AdaptiveRidge
+        # crushes some coefficients to the `epsilon` floor, where its penalty diagonal is
+        # `lambda / epsilon = 100` against a Gram matrix of 1e-5 to 1e-2: the reweighted
+        # system has a condition number up to 1.7e6 (hcp degree 3), so its solve is
+        # good to about eps * cond = 4e-10 and no better. Measured 2026-12-11: at most
+        # 1.3e-12 on aarch64 under four OpenBLAS kernels and under 2e-16 relative noise
+        # on the data (30 draws), and 6.7e-10 on one x86-64 CI runner — the same commit
+        # passed on the rerun. The gate has to see the Cartesian-frame mutation
+        # (`_build_frame_cache` fed I), which only AdaptiveRidge sees: 1.6e-5 (fcc),
+        # 4.1e-4 (rhombohedral), 9.4e-4 / 1.2e-1 (hcp degree 2 / 3). 1e-7 sits two
+        # decades from either side. On hcp degree 4 this lambda crushes every
+        # coefficient (max |β| = 7.6e-8), so that row detects nothing for AdaptiveRidge.
         for (tag, list) in fcs
+            bound = tag === :AdaptiveRidge ? 1e-7 : 1e-10
             (ca, Ra, fa) = list[1]
             for (cb, Rb, fb) in list[2:end]
-                @test _gauge_fc_distance(fa, ca, fb, cb, Rb) <= 1e-10
+                @test _gauge_fc_distance(fa, ca, fb, cb, Rb) <= bound
             end
         end
     end
