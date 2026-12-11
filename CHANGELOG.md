@@ -6,6 +6,12 @@ release, so everything lives under *Unreleased*.
 
 ## [Unreleased]
 
+### Maintenance — Julia 1.13 in the test matrix (2026-12-11)
+
+- The test-only JET bound is widened to `0.11, 0.12, 0.13` (JET 0.11 does not
+  install on Julia 1.13) and CI runs the test suite on Julia 1.12 and 1.13. The
+  suite passes unchanged on Julia 1.13.5.
+
 ### Changed (BREAKING) — the columns inside a block are chosen along the crystal axes, and the vanishing subspace of a block is frozen whole (2026-11-16, S-3 points 1, 3 and 4)
 
 The columns that share every label of their key but `block` (a **block**) span a space the
